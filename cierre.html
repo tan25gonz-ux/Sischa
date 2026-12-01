@@ -508,6 +508,11 @@
                         </div>
                     </div>
 
+                    <div style="margin-top:12px;">
+                        <label for="telefonoCliente">Teléfono del Cliente (opcional)</label>
+                        <input type="tel" id="telefonoCliente" placeholder="Ej: 8888-8888" autocomplete="tel">
+                    </div>
+
                     <div style="margin-top:18px;">
                         <label>📦 Materiales a Recibir</label>
                         <div class="scroll-talonario">
@@ -1382,9 +1387,11 @@
                 const docSnap = await getDoc(doc(db, "clientes", cedulaLimpia));
                 if (docSnap.exists()) {
                     document.getElementById('nombreCliente').value = docSnap.data().nombre;
+                    document.getElementById('telefonoCliente').value = docSnap.data().telefono || '';
                     document.getElementById('nombreCliente').readOnly = true;
                 } else {
                     alert("ℹ️ Cliente nuevo. Digite el nombre completo.");
+                    document.getElementById('telefonoCliente').value = "";
                     document.getElementById('nombreCliente').value = "";
                     document.getElementById('nombreCliente').readOnly = false;
                     document.getElementById('nombreCliente').focus();
@@ -1396,6 +1403,7 @@
         window.guardarFacturaCompletaCliente = async function() {
             const cedula = document.getElementById('cedulaCliente').value.trim();
             const nombre = document.getElementById('nombreCliente').value.trim();
+            const telefono = document.getElementById('telefonoCliente').value.trim();
             let numFactura = document.getElementById('numFacturaCliente').value.trim();
             const cedulaLimpia = cedula.replace(/-/g, '');
 
@@ -1430,7 +1438,7 @@
             const fecha = document.getElementById('fecha').value || obtenerFechaHoy();
 
             try {
-                await setDoc(doc(db, "clientes", cedulaLimpia), { nombre: nombre, ultima_actualizacion: serverTimestamp() }, { merge: true });
+                await setDoc(doc(db, "clientes", cedulaLimpia), { nombre: nombre, ...(telefono ? { telefono: telefono } : {}), ultima_actualizacion: serverTimestamp() }, { merge: true });
 
                 const docRefCont = doc(db, "contadores_facturas", sucursalActual);
                 const docSnap = await getDoc(docRefCont);
@@ -1443,7 +1451,7 @@
                 let totalFactura = materialesIngresados.reduce((sum, item) => sum + item.total_pago, 0);
 
                 const facturaObj = {
-                    num_factura: numFactura, cedula: cedulaLimpia, nombre: nombre,
+                    num_factura: numFactura, cedula: cedulaLimpia, nombre: nombre, telefono: telefono,
                     detalles_materiales: materialesIngresados, total_factura: totalFactura, firma: firmaData,
                     sucursal: sucursalActual, fecha: fecha, uid_trabajador: uidTrabajador, timestamp: serverTimestamp()
                 };
@@ -1464,6 +1472,7 @@
 
         function limpiarFormularioFactura() {
             document.getElementById('cedulaCliente').value = "";
+            document.getElementById('telefonoCliente').value = "";
             document.getElementById('nombreCliente').value = "";
             document.getElementById('nombreCliente').readOnly = false;
             cargarTablaListaMateriales();
